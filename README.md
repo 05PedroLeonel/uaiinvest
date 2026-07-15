@@ -4,7 +4,6 @@ UAIinvest
 ## Descrição
 
 UAIinvest é uma plataforma de investimento que visa facilitar o acesso dos investidores ao mercado financeiro. Com uma interface simples e intuitiva.
-
 ## Ferramentas
 
 - Claude
@@ -21,7 +20,7 @@ Certifique-se de ter a CLI do Claude Code instalada globalmente no seu sistema o
 
 * **Windows (PowerShell):**
   ```powershell
-  irm [https://claude.ai/install.ps1](https://claude.ai/install.ps1) | iex
+  irm https://claude.ai/install.ps1 | iex
 
 ## Passo 2: Inicializar o Claude Code no Projeto
 Com a pasta do projeto aberta no VS Code, abra o terminal integrado e inicie a CLI digitando: 
