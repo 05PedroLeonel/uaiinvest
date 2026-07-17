@@ -1,2 +1,30 @@
+# Claude Code
 .claude/history/
 .claude/session*
+
+# Segredos — NUNCA commitar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Ferramentas
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+.cache/
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# uv — commitar o lock (uv.lock NÃO é ignorado)
