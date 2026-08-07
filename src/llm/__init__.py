@@ -17,12 +17,12 @@ from src.llm.costs import calculate_cost
 
 __all__ = [
     "HAIKU",
-    "SONNET",
     "OPUS",
-    "calculate_cost",
-    "LLMClient",
+    "SONNET",
     "AnthropicClient",
-    "MockLLMClient",
-    "LLMResponse",
     "LLMCallLogEntry",
+    "LLMClient",
+    "LLMResponse",
+    "MockLLMClient",
+    "calculate_cost",
 ]

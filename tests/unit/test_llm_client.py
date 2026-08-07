@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 import anthropic
 import httpx
@@ -12,7 +12,6 @@ from tenacity import wait_fixed
 from src.core.errors import LLMRateLimitError
 from src.llm import HAIKU, SONNET, AnthropicClient, MockLLMClient, calculate_cost
 from src.llm.client import _build_system_param
-
 
 # --- MockLLMClient --------------------------------------------------------
 
@@ -133,7 +132,7 @@ class _Usage:
 
 
 class _Message:
-    content = [_Block()]
+    content: ClassVar[list[_Block]] = [_Block()]
     usage = _Usage()
     stop_reason = "end_turn"
 

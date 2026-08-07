@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -39,7 +39,7 @@ from sqlalchemy.orm import (
 
 def _utcnow() -> datetime:
     """Timestamp timezone-aware em UTC (default das colunas de data)."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _enum_values(enum_cls: type[enum.Enum]) -> list[str]:
@@ -61,7 +61,7 @@ class Base(DeclarativeBase):
     """Base declarativa de todos os modelos."""
 
 
-class OperationStyle(str, enum.Enum):
+class OperationStyle(enum.StrEnum):
     """Estilo de operação do usuário (perfil cadastrado)."""
 
     DAY_TRADE = "day_trade"
@@ -69,7 +69,7 @@ class OperationStyle(str, enum.Enum):
     POSITION = "position"
 
 
-class MessageRole(str, enum.Enum):
+class MessageRole(enum.StrEnum):
     """Papel de uma mensagem no chat do Atendimento."""
 
     USER = "user"
