@@ -5,8 +5,10 @@ import {
   MessagesSquare,
   Search,
   UserCircle2,
-  TrendingUp,
 } from "lucide-react";
+
+import logo from "@/assets/uaiinvest-logo.png";
+
 
 import {
   Sidebar,
@@ -35,17 +37,20 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2 px-2 py-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/15 text-primary">
-            <TrendingUp className="h-4 w-4" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 ring-1 ring-primary/25">
+            <img src={logo} alt="uAIInvest" className="h-6 w-6 object-contain object-top" />
           </div>
           <div className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-semibold tracking-tight">uAIInvest</span>
+            <span className="text-sm font-semibold tracking-tight">
+              u<span className="text-primary">AI</span>Invest
+            </span>
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
-              Market Intelligence
+              Inteligência. Performance. Futuro.
             </span>
           </div>
         </div>
       </SidebarHeader>
+
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
