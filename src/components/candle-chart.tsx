@@ -74,13 +74,13 @@ export function CandleChart({
             x2={width - padding.right}
             y1={g.y}
             y2={g.y}
-            stroke="#21262d"
+            stroke="#26262A"
             strokeDasharray="2 3"
           />
           <text
             x={width - padding.right + 6}
             y={g.y + 3}
-            fill="#adbac7"
+            fill="#9A9DA3"
             fontSize="10"
             fontFamily="ui-monospace, monospace"
           >
@@ -91,7 +91,7 @@ export function CandleChart({
       {candles.map((c, i) => {
         const x = padding.left + i * step + step / 2;
         const up = c.c >= c.o;
-        const color = up ? "#5DCAA5" : "#E24B4A";
+        const color = up ? "#5DCAA5" : "#D22B39";
         const bodyTop = y(Math.max(c.o, c.c));
         const bodyBot = y(Math.min(c.o, c.c));
         return (
