@@ -21,10 +21,19 @@ async def test_support_placeholder_echoes_and_persists(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     # Arranjo: cria usuário + sessão de chat.
+    #
+    # Os dois commits são intencionais e NÃO podem virar um só: não há
+    # `relationship()` declarado entre `User` e `ChatSession`, então o
+    # SQLAlchemy não conhece a dependência entre os mappers e pode emitir o
+    # INSERT de `chat_sessions` antes do de `users` — violando a FK. Enquanto
+    # o relacionamento não existir no modelo, o usuário precisa estar
+    # persistido antes da sessão.
     user_id = uuid.uuid4()
     session_id = uuid.uuid4()
     async with session_factory() as session:
         session.add(User(id=user_id, email=f"{user_id}@test.dev"))
+        await session.commit()
+
         session.add(ChatSession(id=session_id, user_id=user_id))
         await session.commit()
 

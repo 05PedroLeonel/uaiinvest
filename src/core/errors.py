@@ -71,6 +71,18 @@ class DatabaseError(InvestIAError):
     http_status = 500
 
 
+class DataIntegrityError(DatabaseError):
+    """Violação de constraint do banco: FK para registro inexistente, unique...
+
+    409 e não 500: na prática isso acontece quando o cliente referencia um
+    recurso que não existe (ex.: `session_id` de uma sessão inexistente). É
+    conflito com o estado atual dos dados, não falha do servidor — devolver
+    500 faria o frontend tratar erro de input como indisponibilidade.
+    """
+
+    http_status = 409
+
+
 class ValidationError(InvestIAError):
     """Dado de entrada inválido segundo as regras de negócio da uAIInvest.
 

@@ -19,10 +19,18 @@ Erros de domínio retornam o corpo:
 | Exceção | HTTP |
 |---|---|
 | `ValidationError` | 422 (ou 404 quando recurso não existe) |
+| `DataIntegrityError` | 409 |
 | `LLMRateLimitError` | 429 |
 | `LLMTimeoutError` | 504 |
 | `LLMError` / `ExternalAPIError` | 502 |
 | `DatabaseError` | 500 |
+
+`DataIntegrityError` (409) sai quando o request referencia um registro que não
+existe ou colide com um valor único — por exemplo, `POST /support/chat` com um
+`session_id` sem sessão correspondente, ou `PUT /profile/{user_id}` para um
+usuário não cadastrado. É erro de input, não indisponibilidade: **não faz
+sentido o frontend fazer retry**. O `detail` é genérico de propósito; nomes de
+tabela e constraint ficam só no log do servidor.
 
 ---
 

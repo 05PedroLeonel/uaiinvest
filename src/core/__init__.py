@@ -2,6 +2,7 @@
 
 from src.core.errors import (
     DatabaseError,
+    DataIntegrityError,
     ExternalAPIError,
     InvestIAError,
     LLMError,
@@ -11,6 +12,7 @@ from src.core.errors import (
 )
 
 __all__ = [
+    "DataIntegrityError",
     "DatabaseError",
     "ExternalAPIError",
     "InvestIAError",
