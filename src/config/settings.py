@@ -11,10 +11,10 @@ O acesso é sempre via `get_settings()`, que é um singleton com `lru_cache`.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -42,7 +42,12 @@ class Settings(BaseSettings):
 
     # --- Provedores de notícias (Fase 3) ---
     # Lista separada por vírgula no ambiente; exposta como list[str].
-    news_feed_urls: list[str] = Field(default_factory=list, alias="NEWS_FEED_URLS")
+    # `NoDecode` é obrigatório: sem ele o pydantic-settings tenta fazer
+    # JSON-decode do valor DENTRO da settings source, antes de qualquer
+    # field_validator rodar — e `NEWS_FEED_URLS=a,b` estoura com SettingsError.
+    news_feed_urls: Annotated[list[str], NoDecode] = Field(
+        default_factory=list, alias="NEWS_FEED_URLS"
+    )
 
     # --- Infraestrutura ---
     database_url: str = Field(..., alias="DATABASE_URL")
@@ -53,8 +58,9 @@ class Settings(BaseSettings):
     env: Literal["development", "test", "staging", "production"] = Field(
         default="development", alias="ENV"
     )
-    # Origens liberadas no CORS, separadas por vírgula.
-    allowed_origins: list[str] = Field(
+    # Origens liberadas no CORS, separadas por vírgula (mesmo motivo do
+    # `NoDecode` acima).
+    allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["https://*.lovable.app"], alias="ALLOWED_ORIGINS"
     )
 
@@ -81,4 +87,6 @@ def get_settings() -> Settings:
 
     Usado como dependency no FastAPI e importado onde config for necessária.
     """
-    return Settings()  # type: ignore[call-arg]  # campos vêm do ambiente
+    # Sem `type: ignore`: o plugin do pydantic reconhece BaseSettings e não
+    # exige os campos no __init__ — eles vêm do ambiente.
+    return Settings()

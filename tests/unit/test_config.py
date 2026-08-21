@@ -21,6 +21,23 @@ def test_settings_loads_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.news_feed_urls == ["https://a.com/rss", "https://b.com/rss"]
 
 
+def test_allowed_origins_accepts_csv(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regressão: `ALLOWED_ORIGINS` em CSV não pode estourar SettingsError.
+
+    O pydantic-settings faz JSON-decode de campos `list[str]` dentro da própria
+    settings source — antes do field_validator. Sem `NoDecode` no campo, um
+    valor CSV quebra a inicialização do app (mesmo bug que `NEWS_FEED_URLS`).
+    """
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://*.lovable.app, http://localhost:3000")
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.allowed_origins == ["https://*.lovable.app", "http://localhost:3000"]
+
+
 def test_settings_fails_without_required_var(monkeypatch: pytest.MonkeyPatch) -> None:
     # App não sobe com config inválida: falta a chave obrigatória.
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

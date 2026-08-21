@@ -67,7 +67,10 @@ warn_redundant_casts = true
 disallow_untyped_defs = true
 namespace_packages = true
 explicit_package_bases = true
-mypy_path = "src"
+# NÃO reintroduzir `mypy_path = "src"`: como os imports são `from src.x import y`
+# e `src/` tem __init__.py, apontar o mypy_path para dentro faz cada arquivo ser
+# visto com dois nomes de módulo ("api.schemas" e "src.api.schemas"). O mypy
+# aborta com "Source file found twice" e não chega a checar nada.
 
 [[tool.mypy.overrides]]
 # Bibliotecas sem stubs completos — não bloqueiam o strict do nosso código.

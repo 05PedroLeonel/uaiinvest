@@ -18,15 +18,27 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from starlette.responses import Response
 from structlog.contextvars import bind_contextvars, clear_contextvars
 
 from src.api.routes import health, profile, support
 from src.config import get_settings
-from src.core.errors import InvestIAError
+from src.core.errors import DataIntegrityError, InvestIAError
 from src.core.logging import get_logger, setup_logging
 
 logger = get_logger(__name__)
+
+
+def _constraint_name(exc: IntegrityError) -> str | None:
+    """Nome da constraint violada, quando o driver expõe.
+
+    No asyncpg o erro real fica em `exc.orig.__cause__`. É best-effort: se o
+    driver não expuser, retorna None em vez de quebrar o handler.
+    """
+    cause = getattr(exc.orig, "__cause__", None)
+    name = getattr(cause, "constraint_name", None)
+    return name if isinstance(name, str) else None
 
 
 @asynccontextmanager
@@ -107,6 +119,37 @@ def create_app() -> FastAPI:
             content={
                 "error": type(exc).__name__,
                 "detail": exc.message,
+                "request_id": request_id,
+            },
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+        """Converte violação de constraint do banco no envelope de erro padrão.
+
+        Sem este handler o `IntegrityError` do SQLAlchemy escapa dos handlers e
+        o cliente recebe um 500 em `text/plain`, sem `request_id` — quebrando o
+        contrato de erro de docs/API_CONTRACT.md e deixando o incidente sem
+        rastro correlacionável.
+
+        O `detail` é genérico de propósito: a mensagem do driver carrega nomes
+        de tabela e constraint, que não vão para o cliente. Esse detalhe fica
+        no log, do lado do servidor.
+        """
+        request_id = getattr(request.state, "request_id", None)
+        logger.warning(
+            "integrity_error",
+            constraint=_constraint_name(exc),
+            request_id=request_id,
+        )
+        return JSONResponse(
+            status_code=DataIntegrityError.http_status,
+            content={
+                "error": DataIntegrityError.__name__,
+                "detail": (
+                    "A operação viola uma restrição de integridade: referência "
+                    "para registro inexistente ou valor duplicado."
+                ),
                 "request_id": request_id,
             },
         )

@@ -18,21 +18,23 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("DEBUG", "true")
 os.environ.setdefault("ENV", "test")
 
-from collections.abc import AsyncIterator  # noqa: E402
+from collections.abc import AsyncIterator
+from typing import Any
 
-import pytest  # noqa: E402
-import pytest_asyncio  # noqa: E402
-from asgi_lifespan import LifespanManager  # noqa: E402
-from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy.ext.asyncio import (  # noqa: E402
+import pytest
+import pytest_asyncio
+from asgi_lifespan import LifespanManager
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import StaticPool  # noqa: E402
+from sqlalchemy.pool import StaticPool
 
-from src.data.models import Base  # noqa: E402
-from src.llm import MockLLMClient  # noqa: E402
+from src.data.models import Base
+from src.llm import MockLLMClient
 
 
 class FakeRedis:
@@ -44,12 +46,25 @@ class FakeRedis:
 
 @pytest_asyncio.fixture
 async def engine() -> AsyncIterator[object]:
-    """Engine SQLite async em memória, com todas as tabelas criadas."""
+    """Engine SQLite async em memória, com todas as tabelas criadas.
+
+    O SQLite ignora foreign keys por padrão — o Postgres não. Sem o PRAGMA
+    abaixo os testes passariam em cenários que quebram em produção com
+    `ForeignKeyViolationError` (foi exatamente assim que a violação de FK no
+    /support/chat escapou da suíte da Fase 1).
+    """
     eng = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
         poolclass=StaticPool,
         connect_args={"check_same_thread": False},
     )
+
+    @event.listens_for(eng.sync_engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection: Any, _record: Any) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield eng

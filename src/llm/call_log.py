@@ -10,7 +10,7 @@ conteúdo do usuário).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -32,4 +32,4 @@ class LLMCallLogEntry(BaseModel):
     latency_ms: int = Field(ge=0)
     cost_usd: float = Field(ge=0.0)
     request_id: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
