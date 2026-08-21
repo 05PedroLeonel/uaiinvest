@@ -28,6 +28,10 @@ claude.
 
 Na primeira execução, o Claude abrirá o navegador para você realizar o login com a sua conta da Anthropic, no caso a conta Admin da UaiInvest.
 
+## Passo 2.1: Possível falha ao usar o comando "claude"
+Execute o comando abaixo no PowerShell e reinicie o VS Code(APENAS SE O COMANDO claude FALHAR):
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\.local\bin", "User")
+
 ## Passo 3: Passo 3: Autenticação e Vínculo com o Lovable MCP
 
 Como o arquivo .claude/settings.json já está no repositório, o Claude detectará o plugin do Lovable automaticamente. Para realizar o vínculo com a sua conta:
