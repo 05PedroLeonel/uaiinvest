@@ -32,6 +32,44 @@ usuário não cadastrado. É erro de input, não indisponibilidade: **não faz
 sentido o frontend fazer retry**. O `detail` é genérico de propósito; nomes de
 tabela e constraint ficam só no log do servidor.
 
+### 422 — validação de schema
+
+Quando o corpo não bate com o schema, o 422 traz um campo extra `fields`, com
+um item por campo rejeitado:
+
+```json
+{
+  "error": "ValidationError",
+  "detail": "Campos inválidos: session_id, message.",
+  "request_id": "uuid",
+  "fields": [
+    { "field": "body.session_id", "message": "Input should be a valid UUID" },
+    { "field": "body.message", "message": "String should have at least 1 character" }
+  ]
+}
+```
+
+`field` é o caminho completo (`body.session_id`) — use-o para destacar o campo
+no formulário. **O valor enviado nunca volta na resposta:** a chave `input` do
+formato nativo do Pydantic é descartada, porque `message` aceita até 8000
+caracteres de conversa e o corpo do erro replicaria conteúdo do usuário.
+
+`fields` só aparece em 422 de schema. Nos demais erros ele vem ausente ou
+`null`.
+
+### Erros de rota
+
+404 de rota inexistente e 405 de método não permitido usam o **mesmo
+envelope**, com `error` derivado do status: `NotFound`, `MethodNotAllowed`.
+O 405 preserva o header `Allow`.
+
+```json
+{ "error": "NotFound", "detail": "Not Found", "request_id": "uuid" }
+```
+
+> Em resumo: **toda** resposta de erro desta API é JSON com `error`, `detail` e
+> `request_id`. O frontend não precisa tratar nenhum formato alternativo.
+
 ---
 
 ## Fase 1 — endpoints implementados

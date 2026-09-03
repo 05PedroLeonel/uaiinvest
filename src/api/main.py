@@ -4,7 +4,11 @@ Responsabilidades desta fábrica de app:
 - CORS liberando o domínio do Lovable (`*.lovable.app`) e origens de produção.
 - Middleware de `request_id`: gera um UUID por request, injeta no contexto do
   structlog (aparece em todo log) e devolve no header `X-Request-ID`.
-- Exception handlers que mapeiam cada `InvestIAError` ao status HTTP correto.
+- Exception handlers que colocam TODA resposta de erro no mesmo envelope
+  (`error`, `detail`, `request_id`): erros de domínio (`InvestIAError`),
+  violação de constraint (`IntegrityError`), validação de schema
+  (`RequestValidationError`, que ainda acrescenta `fields`) e as
+  `HTTPException` do Starlette (404 de rota, 405).
 - Registro das rotas (health, support placeholder, profile).
 """
 
@@ -14,17 +18,20 @@ import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 from structlog.contextvars import bind_contextvars, clear_contextvars
 
 from src.api.routes import health, profile, support
 from src.config import get_settings
-from src.core.errors import DataIntegrityError, InvestIAError
+from src.core.errors import DataIntegrityError, InvestIAError, ValidationError
 from src.core.logging import get_logger, setup_logging
 
 logger = get_logger(__name__)
@@ -39,6 +46,36 @@ def _constraint_name(exc: IntegrityError) -> str | None:
     cause = getattr(exc.orig, "__cause__", None)
     name = getattr(cause, "constraint_name", None)
     return name if isinstance(name, str) else None
+
+
+def _field_errors(exc: RequestValidationError) -> list[dict[str, str]]:
+    """Normaliza os erros do Pydantic para o envelope da API.
+
+    Mantém apenas o caminho do campo e a mensagem. As chaves `input` e `ctx`
+    do Pydantic são descartadas de propósito: `input` devolve o valor que o
+    usuário enviou — para `message`, até 8000 caracteres de conversa — e o
+    corpo do erro acabaria replicando conteúdo do usuário para o frontend
+    (Seção 13.2 do CLAUDE.md).
+    """
+    normalized: list[dict[str, str]] = []
+    for error in exc.errors():
+        location = ".".join(str(part) for part in error.get("loc", ()))
+        normalized.append({"field": location, "message": str(error.get("msg", ""))})
+    return normalized
+
+
+def _short_field_names(field_errors: list[dict[str, str]]) -> list[str]:
+    """Últimos segmentos dos caminhos, sem repetir, para a mensagem e o log.
+
+    `body.session_id` vira `session_id`. Usado no `detail` legível e no log —
+    onde entram apenas nomes de campo, nunca valores.
+    """
+    names: list[str] = []
+    for error in field_errors:
+        name = error["field"].rsplit(".", 1)[-1] or error["field"]
+        if name and name not in names:
+            names.append(name)
+    return names
 
 
 @asynccontextmanager
@@ -152,6 +189,76 @@ def create_app() -> FastAPI:
                 ),
                 "request_id": request_id,
             },
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        """Converte o 422 do Pydantic no envelope de erro padrão.
+
+        Sem este handler o FastAPI responde no formato nativo
+        (`{"detail": [{...}]}`), que diverge do envelope documentado em
+        docs/API_CONTRACT.md e obrigaria o frontend a tratar dois formatos.
+
+        O corpo nativo ainda inclui `input` — o valor que o usuário enviou.
+        Numa `message` acima do limite isso devolveria a conversa inteira ao
+        cliente; `_field_errors` descarta essa chave.
+        """
+        request_id = getattr(request.state, "request_id", None)
+        field_errors = _field_errors(exc)
+        names = _short_field_names(field_errors)
+        logger.warning(
+            "request_validation_error",
+            # Só nomes de campo — nunca os valores enviados.
+            fields=names,
+            request_id=request_id,
+        )
+        detail = (
+            f"Campos inválidos: {', '.join(names)}." if names else "Corpo da requisição inválido."
+        )
+        return JSONResponse(
+            status_code=ValidationError.http_status,
+            content={
+                "error": ValidationError.__name__,
+                "detail": detail,
+                "request_id": request_id,
+                "fields": field_errors,
+            },
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        """Coloca 404 de rota, 405 e demais `HTTPException` no envelope.
+
+        O default do Starlette responde `{"detail": "Not Found"}`, sem
+        `error` nem `request_id`. `error` vem da fase do status HTTP, sem
+        espaços (404 → `NotFound`, 405 → `MethodNotAllowed`), para o frontend
+        poder discriminar sem parsear texto.
+
+        Os headers da exceção são preservados: `405` traz `Allow`, e perdê-lo
+        quebraria clientes que dependem dele.
+        """
+        request_id = getattr(request.state, "request_id", None)
+        try:
+            error_name = HTTPStatus(exc.status_code).phrase.replace(" ", "")
+        except ValueError:
+            # Status fora da enum (ex.: código customizado): não quebra o handler.
+            error_name = "HTTPError"
+        logger.warning(
+            "http_error",
+            error=error_name,
+            http_status=exc.status_code,
+            request_id=request_id,
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": error_name,
+                "detail": str(exc.detail),
+                "request_id": request_id,
+            },
+            headers=exc.headers,
         )
 
     app.include_router(health.router)
