@@ -70,9 +70,24 @@ class ProfileResponse(BaseModel):
 # --- Erros ----------------------------------------------------------------
 
 
+class FieldError(BaseModel):
+    """Um campo que falhou na validação de schema.
+
+    Carrega apenas o caminho do campo e o motivo. O valor enviado pelo
+    usuário NUNCA entra aqui: `message` pode ter até 8000 caracteres de
+    conversa, e devolvê-la no corpo do erro a exporia ao log do frontend
+    (Seção 13.2 do CLAUDE.md).
+    """
+
+    field: str
+    message: str
+
+
 class ErrorResponse(BaseModel):
     """Corpo padrão de erro retornado pelos exception handlers."""
 
     error: str
     detail: str
     request_id: str | None = None
+    #: Preenchido só em 422 de validação de schema; ausente nos demais erros.
+    fields: list[FieldError] | None = None
