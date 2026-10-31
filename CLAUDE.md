@@ -315,8 +315,8 @@ Usuário entende o contexto e toma sua própria decisão
 Este repositório é **apenas o backend**. O frontend vive em outro lugar.
  
 ```
-github.com/uaiinvest/
-├── uaiinvest-backend/    ← ESTE repositório
+gitlab.com/uaiinvest-group/
+├── UAIinvest-project/    ← ESTE repositório (backend)
 │   └── CLAUDE.md         ← você está aqui
 │
 └── uaiinvest-frontend/   ← gerenciado pelo Lovable
@@ -459,7 +459,7 @@ Sem estrutura de folder por cliente — não se aplica aqui, diferente de empres
 | Cache / rate-limit | **Memorystore for Redis** | Versão gerenciada do Redis 7 já escolhido |
 | Segredos e chaves de API | **Secret Manager** | Substitui `.env` em produção |
 | Registro de imagens Docker | **Artifact Registry** | Armazena as imagens antes do deploy no Cloud Run |
-| CI/CD | **GitHub Actions** (lint/test) + **Cloud Build** (deploy) | Pipeline completo |
+| CI/CD | **GitLab CI/CD** (lint/test) + **Cloud Build** (deploy) | Pipeline completo |
  
 **Status:** esta é a arquitetura recomendada, consistente com a stack já travada (Seção 8). O sizing exato (tier do Cloud SQL, memória do Cloud Run, etc.) é decisão da **Fase 4** (produção), não da Fase 1.
  
@@ -594,7 +594,7 @@ Hoje, os dois agentes usam **SDK puro** (`anthropic`). Esta seção existe para 
 ### 13.5. Git — fluxo e regras invioláveis
  
 #### Branching
-- `main` é protegida, recebe merge só via PR aprovado.
+- `main` é protegida, recebe merge só via MR aprovado.
 - `develop` é integração contínua.
 - Feature branches: `feat/<descrição>`, `fix/<descrição>`, `chore/<descrição>`, `docs/<descrição>`.
  
@@ -603,15 +603,15 @@ Hoje, os dois agentes usam **SDK puro** (`anthropic`). Esta seção existe para 
 - Mensagem em **português**, imperativo, primeira linha ≤ 72 chars.
 - Exemplo: `feat: adicionar deduplicação semântica no agente de pesquisa`.
  
-#### Pull Requests
+#### Merge Requests (MR)
 - Título no padrão Conventional Commit.
 - **Descrição obrigatória com:** contexto (o que motivou), mudança (o que foi feito), como testar, riscos conhecidos.
 - **Mínimo 1 review humano da equipe Técnica** (Pedro, Alves ou Gustavo). Claude Code pode fazer auto-review e apontar riscos, mas **não substitui** revisão humana.
 - CI verde é obrigatório antes do merge.
  
 #### Regras invioláveis
-- ❌ Nunca commitar direto em `main`. Sempre via PR.
-- ❌ Nunca alterar arquivos em `/prompts/` sem PR humano com label `prompt-change`.
+- ❌ Nunca commitar direto em `main`. Sempre via MR.
+- ❌ Nunca alterar arquivos em `/prompts/` sem MR humano com label `prompt-change`.
 - ❌ Nunca commitar `.env`, chaves, credenciais ou qualquer secret.
 - ❌ Nunca `git push --force` em `main` ou `develop`.
  
@@ -634,7 +634,7 @@ O CI (`ruff` + `mypy` + `pytest`) continua sendo o gate oficial. Pre-commit é c
 - [ ] `CLAUDE.md` ou docs atualizados se a mudança afeta padrões
 - [ ] Nenhum secret ou `.env` commitado
 - [ ] Commits atômicos com mensagens convencionais
-- [ ] Descrição do PR completa (contexto, mudança, como testar, riscos)
+- [ ] Descrição do MR completa (contexto, mudança, como testar, riscos)
  
 ---
  
@@ -656,8 +656,8 @@ Cada uma vem com razão de existir. Em dúvida, releia.
  
 ### O que o Claude Code não faz sozinho
  
-- ❌ Editar arquivos em `/prompts/` — exige PR humano com label `prompt-change`.
-- ❌ Fazer merge de PR.
+- ❌ Editar arquivos em `/prompts/` — exige MR humano com label `prompt-change`.
+- ❌ Fazer merge de MR.
 - ❌ Adicionar dependência fora da stack travada sem aprovação.
 - ❌ Rodar migrations destrutivas (`alembic downgrade`, `drop table`).
 - ❌ Criar, destruir ou reconfigurar recursos GCP em produção sem aprovação (ver Seção 10).
@@ -700,7 +700,7 @@ Para **mudanças > 50 linhas**: mostre o diff antes de aplicar.
 ## Seção 16 — Estrutura de pastas
  
 ```
-uaiinvest-backend/
+UAIinvest-project/
 ├── CLAUDE.md                  ← este arquivo
 ├── README.md                  ← como subir em 4 comandos
 ├── pyproject.toml             ← deps + configs ruff/mypy
@@ -723,7 +723,7 @@ uaiinvest-backend/
 ├── infra/                      ← configuração GCP (Cloud Run, Cloud SQL, Secret Manager)
 │   └── (a definir na Fase 4)
 │
-├── prompts/                    ← prompts versionados (fonte da verdade — não editar sem PR)
+├── prompts/                    ← prompts versionados (fonte da verdade — não editar sem MR)
 │   ├── research_triage_v1.md
 │   ├── research_analysis_v1.md
 │   ├── support_mode_a_v1.md
@@ -748,9 +748,7 @@ uaiinvest-backend/
 │   ├── integration/
 │   └── conftest.py
 │
-└── .github/
-    └── workflows/
-        └── ci.yml               ← ruff + mypy + pytest em cada PR
+└── .gitlab-ci.yml              ← ruff + mypy + pytest em cada MR
 ```
  
 ---
@@ -804,7 +802,7 @@ uv run python -m src.agents.research.evaluation.run
 | Infraestrutura GCP | Seção 10 / `docs/gcp-setup.md` |
 | Modelos Claude e custos | Seção 11 |
 | SDK puro vs LangGraph | Seção 12 |
-| Regras de git e PR | Seção 13.5 |
+| Regras de git e MR | Seção 13.5 |
 | Red lines | Seção 14 |
 | Workflow e fases | Seção 15 |
 | Prompts de produção | `/prompts/` |
@@ -840,7 +838,7 @@ uv run python -m src.agents.research.evaluation.run
 ## Seção 20 — Como atualizar este arquivo
  
 Mudanças no `CLAUDE.md`:
-- Vão **sempre via PR**.
+- Vão **sempre via MR**.
 - Precisam de **aprovação explícita do CEO**.
 - São anunciadas no relatório final da sessão.
  
