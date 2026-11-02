@@ -1,11 +1,8 @@
 # CI da uAIInvest — GitLab (Seção 13.5 do CLAUDE.md: CI verde é obrigatório
 # antes do merge).
 #
-# Espelha os mesmos 4 passos do .github/workflows/ci.yml: ruff check,
-# ruff format --check, mypy --strict e pytest. O remote deste repositório é
-# GitLab, que não lê .github/workflows/ — sem este arquivo, nenhum pipeline
-# roda. O ci.yml do GitHub foi mantido: a Seção 7 do CLAUDE.md documenta os
-# repositórios como GitHub, divergência pendente de decisão do CEO.
+# Roda 4 passos: ruff check, ruff format --check, mypy --strict e pytest.
+# O repositório fica no GitLab: sem este arquivo, nenhum pipeline roda.
 
 stages:
   - qualidade
