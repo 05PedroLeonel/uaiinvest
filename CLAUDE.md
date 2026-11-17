@@ -1005,7 +1005,6 @@ Hoje, todos os agentes usam **SDK puro** (`anthropic`). Esta seção existe para
 - Padrão **Conventional Commits**: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`.
 - Mensagem em **português**, imperativo, primeira linha ≤ 72 chars.
 - Exemplo: `feat: adicionar deduplicação semântica no agente de pesquisa`.
-
 #### Merge Requests (MR)
 - Título no padrão Conventional Commit.
 - **Descrição obrigatória com:** contexto (o que motivou), mudança (o que foi feito), como testar, riscos conhecidos.
@@ -1065,7 +1064,6 @@ Cada uma vem com razão de existir. Valem para **todos os agentes e produtos**. 
 > **Ponto regulatório (não é parecer jurídico):** falar de "possível reação" de tickers específicos pode se aproximar da atividade de analista regulada pela CVM, e o Agente Financeiro trata dado financeiro pessoal (LGPD). ⚠️ PENDENTE — revisão jurídica e texto de aviso padrão antes do lançamento.
 
 ### O que o Claude Code não faz sozinho
-
 - ❌ Editar arquivos em `/prompts/` — exige MR humano com label `prompt-change`.
 - ❌ Fazer merge de MR.
 - ❌ Adicionar dependência fora da stack travada sem aprovação.

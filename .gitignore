@@ -28,3 +28,4 @@ htmlcov/
 venv/
 
 # uv — commitar o lock (uv.lock NÃO é ignorado)
+.vscode/
