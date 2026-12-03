@@ -1,0 +1,46 @@
+name: Backend (testes)
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint-typecheck-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Os testes usam SQLite em memória (ver backend/tests/conftest.py).
+      # Estas variáveis só precisam existir; nenhuma é segredo de verdade.
+      DATABASE_URL: postgresql+asyncpg://uaiinvest:uaiinvest@localhost:5432/uaiinvest
+      REDIS_URL: redis://localhost:6379/0
+      ANTHROPIC_API_KEY: test-key-not-real
+      DEBUG: "true"
+      ENV: test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --all-extras --dev --locked
+      - name: Ruff (lint)
+        run: uv run ruff check .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
+      - name: mypy (strict)
+        run: uv run mypy --strict src/
+      - name: pytest
+        run: uv run pytest

@@ -1,0 +1,18 @@
+# Segredos: nunca commitar
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+.test-out/
+*.tsbuildinfo
+.tanstack/
+
+# Geral
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
