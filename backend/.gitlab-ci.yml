@@ -1,0 +1,56 @@
+# CI da uAIInvest — GitLab (Seção 13.5 do CLAUDE.md: CI verde é obrigatório
+# antes do merge).
+#
+# Roda 4 passos: ruff check, ruff format --check, mypy --strict e pytest.
+# O repositório fica no GitLab: sem este arquivo, nenhum pipeline roda.
+
+stages:
+  - qualidade
+
+lint-typecheck-test:
+  stage: qualidade
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+  services:
+    - name: pgvector/pgvector:pg16
+      alias: postgres
+    - name: redis:7
+      alias: redis
+
+  variables:
+    # Serviços do pipeline.
+    POSTGRES_USER: uaiinvest
+    POSTGRES_PASSWORD: uaiinvest
+    POSTGRES_DB: uaiinvest
+    # Os testes usam SQLite async (ver tests/conftest.py); estas vars existem
+    # para cenários de integração que toquem serviços reais.
+    DATABASE_URL: postgresql+asyncpg://uaiinvest:uaiinvest@postgres:5432/uaiinvest
+    REDIS_URL: redis://redis:6379/0
+    ANTHROPIC_API_KEY: test-key-not-real
+    DEBUG: "true"
+    ENV: test
+    # Mantém o venv dentro do projeto para o cache do GitLab alcançá-lo.
+    UV_CACHE_DIR: .uv-cache
+    UV_PROJECT_ENVIRONMENT: .venv
+
+  cache:
+    key:
+      files:
+        - uv.lock
+    paths:
+      - .uv-cache
+      - .venv
+
+  before_script:
+    - uv sync --all-extras --dev --frozen
+
+  script:
+    - uv run ruff check .
+    - uv run ruff format --check .
+    - uv run mypy --strict src/
+    - uv run pytest
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "develop"

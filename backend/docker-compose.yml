@@ -1,0 +1,67 @@
+# docker-compose para desenvolvimento (Fase 1).
+# Três serviços: app (FastAPI), db (Postgres 16 + pgvector), redis (Redis 7).
+# Healthchecks em todos. Ver Seção 8 do CLAUDE.md.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      # Sobrescreve os hosts para os nomes de serviço do compose.
+      DATABASE_URL: postgresql+asyncpg://uaiinvest:uaiinvest@db:5432/uaiinvest
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/app/src
+      - ./migrations:/app/migrations
+      - ./alembic.ini:/app/alembic.ini
+      - ./prompts:/app/prompts
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/health').status==200 else sys.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  db:
+    # Postgres 16 com a extensão pgvector já instalada na imagem;
+    # o init script apenas habilita (CREATE EXTENSION) no banco.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: uaiinvest
+      POSTGRES_PASSWORD: uaiinvest
+      POSTGRES_DB: uaiinvest
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Habilita a extensão pgvector na criação do banco.
+      - ./docker/db/init-pgvector.sql:/docker-entrypoint-initdb.d/init-pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uaiinvest -d uaiinvest"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
